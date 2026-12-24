@@ -1,0 +1,6 @@
+# Built during deployment. Never commit planner data, encrypted or not.
+site/data.enc.json
+*.ics
+.env
+node_modules/
+.DS_Store

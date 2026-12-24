@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Student planner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%233a302a'/%3E%3Cpath d='M4 8.5l3 3 5.5-7' fill='none' stroke='%23e3c9a8' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="gate" class="gate" hidden>
+    <h1><span class="script">Student</span> Planner</h1>
+    <form id="unlock">
+      <p id="gate-text">Enter your passphrase to open your assignments.</p>
+      <div id="unlock-fields">
+        <label for="passphrase">Passphrase</label>
+        <input id="passphrase" type="password" autocomplete="current-password" required>
+        <label class="check"><input id="remember" type="checkbox"> Keep me unlocked in this browser</label>
+        <button class="primary" id="unlock-button">Unlock</button>
+      </div>
+      <p id="gate-error" class="error" role="alert"></p>
+    </form>
+    <p><a href="?demo">Try the demo with made-up classes</a></p>
+  </main>
+
+  <div id="app" class="desk" hidden>
+    <header>
+      <h1><span class="script">Student</span> Planner</h1>
+      <p id="status"></p>
+      <button id="theme" type="button">Light pages</button>
+      <button id="lock" type="button">Lock</button>
+    </header>
+    <div class="book">
+      <nav class="tabs" aria-label="Views">
+        <button id="view-day" type="button">Day</button>
+        <button id="view-week" type="button">Week</button>
+        <button id="view-month" type="button">Month</button>
+        <button id="view-course" type="button">Courses</button>
+        <button id="view-priority" type="button">Priority</button>
+        <button id="view-syllabus" type="button">Syllabus</button>
+      </nav>
+      <main id="view" class="page"></main>
+      <aside class="page side">
+        <button id="add" class="primary" type="button">Add task</button>
+        <label class="check"><input id="hide-done" type="checkbox"> Hide finished</label>
+        <h2>Progress</h2>
+        <div id="progress"></div>
+        <h2>Upcoming exams</h2>
+        <div id="exams"></div>
+        <h2>Top priorities</h2>
+        <div id="top"></div>
+      </aside>
+    </div>
+  </div>
+
+  <dialog id="task-dialog" aria-labelledby="task-heading">
+    <form id="task-form">
+      <h2 id="task-heading">Add task</h2>
+      <div id="own-fields">
+        <label for="task-title">Task</label>
+        <input id="task-title" maxlength="200" autocomplete="off">
+        <label for="task-course">Course (optional)</label>
+        <input id="task-course" maxlength="80" list="courses" autocomplete="off">
+        <div class="pair">
+          <div><label for="task-date">Due date (optional)</label><input id="task-date" type="date"></div>
+          <div><label for="task-time">Time (optional)</label><input id="task-time" type="time"></div>
+        </div>
+      </div>
+      <label for="task-priority">Priority</label>
+      <select id="task-priority">
+        <option value="">Not set</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <fieldset>
+        <legend>How long will it take? (optional)</legend>
+        <div class="pair">
+          <div><label for="task-hours">Hours</label><input id="task-hours" type="number" min="0" max="99" step="1" inputmode="numeric"></div>
+          <div><label for="task-minutes">Minutes</label><input id="task-minutes" type="number" min="0" max="59" step="1" inputmode="numeric"></div>
+        </div>
+      </fieldset>
+      <p class="links">
+        <a id="canvas-link" target="_blank" rel="noopener noreferrer">Open in Canvas</a>
+        <a id="google-link" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
+      </p>
+      <div class="actions">
+        <button id="task-delete" class="danger" type="button">Delete task</button>
+        <button id="task-cancel" type="button">Cancel</button>
+        <button id="task-save" class="primary">Add task</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="exam-dialog" aria-labelledby="exam-heading">
+    <form id="exam-form">
+      <h2 id="exam-heading">Add exam</h2>
+      <label for="exam-title">Exam name</label>
+      <input id="exam-title" required maxlength="200" autocomplete="off">
+      <label for="exam-course">Course</label>
+      <input id="exam-course" required maxlength="80" list="courses" autocomplete="off">
+      <div class="pair">
+        <div><label for="exam-date">Date</label><input id="exam-date" type="date" required></div>
+        <div><label for="exam-time">Time (optional)</label><input id="exam-time" type="time"></div>
+      </div>
+      <label for="exam-place">Room (optional)</label>
+      <input id="exam-place" maxlength="80" autocomplete="off">
+      <p class="links"><a id="exam-google" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a></p>
+      <div class="actions">
+        <button id="exam-delete" class="danger" type="button">Delete exam</button>
+        <button id="exam-cancel" type="button">Cancel</button>
+        <button id="exam-save" class="primary">Add exam</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="syllabus-dialog" class="wide" aria-labelledby="syllabus-heading">
+    <form id="syllabus-form">
+      <h2 id="syllabus-heading">Upload syllabus</h2>
+      <label for="syllabus-course">Course</label>
+      <input id="syllabus-course" required maxlength="80" list="courses" autocomplete="off">
+      <div id="syllabus-source">
+        <label for="syllabus-file">Syllabus file (PDF, Word, or text)</label>
+        <input id="syllabus-file" type="file" accept=".pdf,.docx,.txt,.md,.csv">
+        <p class="note">The file is read on this device and isn't uploaded anywhere.</p>
+        <details>
+          <summary>Paste the schedule instead</summary>
+          <label for="syllabus-text">Schedule text</label>
+          <textarea id="syllabus-text" rows="6" placeholder="Jan 12  Kinematics"></textarea>
+          <button id="syllabus-read" type="button">Find topics</button>
+        </details>
+      </div>
+      <p id="syllabus-error" role="status"></p>
+      <div id="review" hidden>
+        <p id="review-note"></p>
+        <ul id="review-rows"></ul>
+        <button id="review-add" type="button">Add row</button>
+      </div>
+      <div class="actions">
+        <button id="syllabus-cancel" type="button">Cancel</button>
+        <button id="syllabus-save" class="primary" hidden>Save</button>
+      </div>
+    </form>
+  </dialog>
+  <datalist id="courses"></datalist>
+  <noscript>This planner needs JavaScript to unlock your assignments.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

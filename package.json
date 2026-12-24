@@ -1,0 +1,12 @@
+{
+  "name": "student-planner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test scripts/*.test.mjs",
+    "sync": "node scripts/sync.mjs"
+  },
+  "dependencies": {
+    "ical.js": "^2.2.1"
+  }
+}
