@@ -180,7 +180,7 @@ export async function encrypt(payload, passphrase) {
   return { v: 1, iterations: ITERATIONS, salt: b64(salt), iv: b64(iv), data: b64(data) };
 }
 
-async function fetchFeed(raw, secret, name) {
+export async function fetchFeed(raw, secret, name, retryWaits = [5_000, 15_000, 30_000]) {
   let url;
   try {
     url = new URL(raw.trim().replace(/^webcal:/i, "https:"));
@@ -188,14 +188,29 @@ async function fetchFeed(raw, secret, name) {
     throw new SafeError(`${secret} is not a valid link.`);
   }
   if (url.protocol !== "https:") throw new SafeError(`${secret} must start with https:// or webcal://.`);
+  // Says what looks wrong with a link without printing any of it.
+  const hint =
+    name === "Canvas" && !/^\/feeds\/calendars\/user_\w+\.ics$/.test(url.pathname)
+      ? ` ${secret} doesn't look like a complete Calendar Feed link. Copy the whole link again.`
+      : "";
+  const headers = { "User-Agent": "Mozilla/5.0 (compatible; student-planner/1.0)", Accept: "text/calendar, */*" };
   let response, text;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-    text = await response.text();
-  } catch {
-    throw new SafeError(`Could not reach ${name}. The next scheduled run will try again.`);
+  for (let attempt = 0; attempt <= retryWaits.length; attempt++) {
+    if (attempt > 0) await new Promise((done) => setTimeout(done, retryWaits[attempt - 1]));
+    try {
+      response = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
+      text = await response.text();
+    } catch {
+      response = null;
+    }
+    // Only a busy or broken server is worth asking again.
+    if (response && response.status < 500 && response.status !== 429) break;
   }
-  if (!response.ok) throw new SafeError(`${name} answered with status ${response.status}. The link in ${secret} may have changed.`);
+  if (!response) throw new SafeError(`Could not reach ${name}. The next scheduled run will try again.${hint}`);
+  if (response.status >= 500) {
+    throw new SafeError(`${name} had a server error (status ${response.status}) on every try.${hint || " The link looks complete, so try again later or copy it again."}`);
+  }
+  if (!response.ok) throw new SafeError(`${name} answered with status ${response.status}. The link in ${secret} may have changed.${hint}`);
   return text;
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { encrypt, parseAssignments, parseEvents } from "./sync.mjs";
+import { encrypt, fetchFeed, parseAssignments, parseEvents } from "./sync.mjs";
 
 const feed = [
   "BEGIN:VCALENDAR",
@@ -73,4 +73,19 @@ test("expands repeating Google events, with changes and cancellations", () => {
     ["Class (moved)", "2026-11-17T17:00:00.000Z", "2026-11-17T18:00:00.000Z"],
     ["Break", "2026-11-25", "2026-11-28"],
   ]);
+});
+
+test("retries server errors, and never puts the link in an error", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => new Response("BEGIN:VCALENDAR", { status: ++calls < 3 ? 500 : 200 }));
+  const good = "https://canvas.example.edu/feeds/calendars/user_SECRET.ics";
+  assert.equal(await fetchFeed(good, "CANVAS_ICS_URL", "Canvas", [0, 0]), "BEGIN:VCALENDAR");
+  assert.equal(calls, 3);
+
+  calls = -100;
+  await assert.rejects(fetchFeed("https://canvas.example.edu/feeds/calendars/SECRET", "CANVAS_ICS_URL", "Canvas", [0]), (error) => {
+    assert.match(error.message, /status 500.*complete Calendar Feed link/);
+    assert.doesNotMatch(error.message, /SECRET|example/);
+    return true;
+  });
 });
